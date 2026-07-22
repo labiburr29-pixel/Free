@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Nano Ledger</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0a0f1c; color:#e5e9f2; font-family: system-ui, -apple-system, sans-serif; }
+  #shell { max-width:480px; margin:0 auto; min-height:100vh; background:#0a0f1c; position:relative; padding-bottom:24px; }
+  .header { display:flex; align-items:center; justify-content:space-between; padding:16px; border-bottom:1px solid #1f2a44; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo { width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg,#3b82f6,#0ea5e9); display:flex; align-items:center; justify-content:center; }
+  .brand-title { font-weight:700; font-size:15px; letter-spacing:.3px; }
+  .brand-badge { font-size:10px; background:#1f2a44; padding:2px 6px; border-radius:6px; color:#8b93a7; margin-left:6px; }
+  .brand-sub { font-size:11px; color:#8b93a7; }
+  .icon-btn { width:34px; height:34px; border-radius:8px; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .header-actions { display:flex; gap:8px; }
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:14px; }
+  .stat-card { background:#141b2e; border:1px solid #1f2a44; border-radius:12px; padding:14px; }
+  .stat-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .stat-label { font-size:10px; color:#8b93a7; font-weight:700; letter-spacing:.4px; }
+  .stat-icon { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; }
+  .stat-value { font-family: ui-monospace, monospace; font-size:22px; font-weight:700; margin:6px 0 2px; }
+  .stat-sub { font-size:11px; }
+  .search-wrap { padding:0 14px; }
+  .search-box { position:relative; }
+  .search-box input { width:100%; background:#141b2e; border:1px solid #1f2a44; border-radius:8px; padding:10px 10px 10px 34px; color:#e5e9f2; font-size:13px; }
+  .search-box .icn { position:absolute; left:10px; top:10px; }
+  .filters-row { display:flex; gap:8px; margin-top:8px; }
+  select, input, .field-input { background:#141b2e; border:1px solid #1f2a44; border-radius:8px; color:#e5e9f2; font-size:12px; }
+  .filters-row select { flex:1; padding:8px 4px; min-width:0; }
+  .table-wrap { padding:14px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:920px; font-size:12px; }
+  th { padding:8px 10px; font-weight:600; white-space:nowrap; color:#8b93a7; text-align:left; border-bottom:1px solid #1f2a44; }
+  td { padding:10px; white-space:nowrap; color:#cbd3e1; border-bottom:1px solid #141b2e; }
+  .badge { padding:3px 8px; border-radius:6px; font-size:11px; font-weight:600; }
+  .badge-round { border-radius:20px; }
+  .empty-state { text-align:center; color:#8b93a7; padding:40px; font-size:13px; border:1px dashed #1f2a44; border-radius:10px; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .overlay.right { justify-content:flex-end; padding:0; }
+  .modal { background:#0f1626; border:1px solid #1f2a44; border-radius:14px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .panel { background:#0f1626; border-left:1px solid #1f2a44; height:100%; width:100%; max-width:360px; box-shadow:-10px 0 40px rgba(0,0,0,.5); overflow-y:auto; }
+  .modal-header, .panel-header { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid #1f2a44; font-weight:700; font-size:15px; }
+  .modal-header-left, .panel-header-left { display:flex; align-items:center; gap:8px; }
+  .modal-body { padding:18px; display:flex; flex-direction:column; gap:14px; max-height:65vh; overflow-y:auto; }
+  .field label { display:block; font-size:11px; font-weight:700; color:#8b93a7; letter-spacing:.4px; margin-bottom:6px; }
+  .field input, .field select { width:100%; padding:10px 12px; }
+  .row2 { display:flex; gap:12px; }
+  .row2 > div { flex:1; }
+  .modal-footer { display:flex; justify-content:flex-end; gap:10px; padding:14px 18px; border-top:1px solid #1f2a44; }
+  .btn { border:none; border-radius:8px; padding:9px 18px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn-primary { background:#3b82f6; color:#fff; }
+  .btn-secondary { background:#1f2a44; color:#e5e9f2; }
+  .btn-danger { background:#dc2626; color:#fff; }
+  .panel-body { padding:18px; display:flex; flex-direction:column; gap:16px; }
+  .cal-nav { display:flex; align-items:center; justify-content:space-between; }
+  .cal-nav button { background:#1f2a44; border:none; color:#e5e9f2; width:30px; height:30px; border-radius:8px; cursor:pointer; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px; }
+  .cal-dow { text-align:center; font-size:10px; color:#8b93a7; font-weight:700; padding-bottom:4px; }
+  .cal-day { position:relative; aspect-ratio:1; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; cursor:pointer; background:#141b2e; border:1px solid #1f2a44; color:#cbd3e1; }
+  .cal-day.empty { background:transparent; border:none; cursor:default; }
+  .cal-day.today { border-color:#3b82f6; }
+  .cal-day.selected { background:#3b82f6; color:#fff; }
+  .cal-dot { width:5px; height:5px; border-radius:3px; background:#4ade80; margin-top:2px; }
+  .cal-day.selected .cal-dot { background:#fff; }
+  .mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .mini-stat { background:#141b2e; border:1px solid #1f2a44; border-radius:10px; padding:12px; }
+  .mini-label { font-size:10px; font-weight:700; color:#8b93a7; letter-spacing:.4px; }
+  .mini-value { font-family: ui-monospace, monospace; font-size:20px; font-weight:700; margin-top:4px; }
+  .section-label { font-size:11px; font-weight:700; color:#8b93a7; letter-spacing:.4px; margin-bottom:8px; }
+  .breakdown-row { display:flex; align-items:center; justify-content:space-between; background:#141b2e; border:1px solid #1f2a44; border-radius:8px; padding:8px 12px; }
+  .day-entry { background:#141b2e; border:1px solid #1f2a44; border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .day-entry-top { display:flex; justify-content:space-between; font-size:12px; font-weight:600; }
+  .day-entry-sub { font-size:11px; color:#8b93a7; margin-top:2px; }
+  .save-error { margin:12px; padding:10px; background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.3); border-radius:8px; font-size:12px; color:#f87171; }
+</style>
+</head>
+<body>
+<div id="shell"></div>
+
+<script>
+// ---------- Data ----------
+const STORAGE_KEY = "nanoLedgerEntries";
+const MAX_FILTERS = 50;
+const EQUIPMENT_TYPES = [
+  ...Array.from({length: MAX_FILTERS}, (_,i)=>({value:`normal-${i+1}`, label:`Normal / Filter ${i+1}`, kind:"normal"})),
+  ...Array.from({length: MAX_FILTERS}, (_,i)=>({value:`hotcold-${i+1}`, label:`Hot/Cold / Filter ${i+1}`, kind:"hotcold"})),
+];
+const NORMAL_TYPES = EQUIPMENT_TYPES.filter(t=>t.kind==="normal");
+const HOTCOLD_TYPES = EQUIPMENT_TYPES.filter(t=>t.kind==="hotcold");
+const STATUS_OPTIONS = ["Active","Inactive","Pending","Suspended"];
+const STATUS_COLORS = {
+  Active:{bg:"rgba(34,197,94,.15)",fg:"#4ade80"},
+  Inactive:{bg:"rgba(148,163,184,.15)",fg:"#94a3b8"},
+  Pending:{bg:"rgba(234,179,8,.15)",fg:"#facc15"},
+  Suspended:{bg:"rgba(239,68,68,.15)",fg:"#f87171"},
+};
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const todayISO = () => new Date().toISOString().slice(0,10);
+
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch(e) { entries = []; }
+
+let ui = {
+  modalOpen:false, editId:null, deleteId:null,
+  search:"", regionFilter:"All", equipFilter:"All", statusFilter:"All",
+  panelOpen:false, calendarMonth: todayISO().slice(0,7), selectedDate: todayISO(),
+  saveError:"",
+};
+
+function saveEntries(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); ui.saveError=""; }
+  catch(e){ ui.saveError = "Couldn't save to this device's storage — your browser may be blocking local storage."; }
+}
+
+// ---------- Icons (inline SVG, no external deps) ----------
+function icon(name, color, size){
+  size = size||16; color = color||"#fff";
+  const paths = {
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    pencil: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+    chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+    reset: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name]||""}</svg>`;
+}
+
+// ---------- Helpers ----------
+function fmtMoney(n){ return "TK " + Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso+"T00:00:00"); return d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}); }
+function equipLabel(v){ const t=EQUIPMENT_TYPES.find(t=>t.value===v); return t?t.label:v; }
+function equipKind(v){ const t=EQUIPMENT_TYPES.find(t=>t.value===v); return t?t.kind:""; }
+function esc(s){ return (s===undefined||s===null?"":String(s)).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function emptyForm(){
+  return { id:null, primaryArea:"", landmark:"", customerName:"", equipmentType:"normal-1",
+    bottleQty:1, pricePerBottle:"", deliveryRoute:"", deliveryDay:"Monday",
+    entryDate: todayISO(), nextDeliveryDate:"", status:"Active" };
+}
+
+function getRegions(){ return Array.from(new Set(entries.map(e=>e.primaryArea))).filter(Boolean).sort(); }
+
+function getFiltered(){
+  const q = ui.search.trim().toLowerCase();
+  return entries.filter(e=>{
+    const matchesSearch = !q ||
+      e.primaryArea.toLowerCase().includes(q) ||
+      e.landmark.toLowerCase().includes(q) ||
+      (e.customerName||"").toLowerCase().includes(q) ||
+      (e.deliveryRoute||"").toLowerCase().includes(q);
+    const matchesRegion = ui.regionFilter==="All" || e.primaryArea===ui.regionFilter;
+    const matchesEquip = ui.equipFilter==="All" || e.equipmentType===ui.equipFilter;
+    const matchesStatus = ui.statusFilter==="All" || e.status===ui.statusFilter;
+    return matchesSearch && matchesRegion && matchesEquip && matchesStatus;
+  });
+}
+
+function getStats(){
+  const totalRecords = entries.length;
+  const totalBottles = entries.reduce((s,e)=>s+Number(e.bottleQty||0),0);
+  const hotUnits = entries.filter(e=>equipKind(e.equipmentType)==="hotcold").reduce((s,e)=>s+Number(e.bottleQty||0),0);
+  const regionsCount = new Set(entries.map(e=>e.primaryArea)).size;
+  const revenue = entries.reduce((s,e)=>s+Number(e.bottleQty||0)*Number(e.pricePerBottle||0),0);
+  const routes = new Set(entries.map(e=>e.deliveryRoute).filter(Boolean)).size;
+  return {totalRecords,totalBottles,hotUnits,regionsCount,revenue,routes};
+}
+
+// ---------- Render: shell (once) ----------
+function renderShell(){
+  document.getElementById("shell").innerHTML = `
+    <div class="header">
+      <div class="brand">
+        <div class="logo">${icon("download","#fff",20).replace("download","calendar")}</div>
+        <div>
+          <div style="display:flex;align-items:center;">
+            <span class="brand-title">NANO LEDGER</span><span class="brand-badge">V1.2</span>
+          </div>
+          <div class="brand-sub">Location Asset &amp; Distribution Tracker</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" style="background:#7c3aed" onclick="openPanel()">${icon("calendar")}</button>
+        <button class="icon-btn" style="background:#3b82f6" onclick="openAdd()">${icon("plus")}</button>
+        <button class="icon-btn" style="background:#16a34a" onclick="exportCSV()">${icon("download")}</button>
+        <button class="icon-btn" style="background:#1f2a44" onclick="window.print()">${icon("printer","#e5e9f2")}</button>
+      </div>
+    </div>
+    <div id="saveErrorBox"></div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="icn">${icon("search","#8b93a7",15)}</span>
+        <input id="searchInput" placeholder="Search location, customer, spot, or route..." oninput="onSearchInput(this.value)" />
+      </div>
+      <div class="filters-row">
+        <select id="regionSelect" onchange="onFilterChange()"></select>
+        <select id="equipSelect" onchange="onFilterChange()"></select>
+        <select id="statusSelect" onchange="onFilterChange()"></select>
+        <button class="icon-btn" style="background:#1f2a44;flex-shrink:0" onclick="resetFilters()">${icon("reset","#e5e9f2",14)}</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div id="modalRoot"></div>
+    <div id="panelRoot"></div>
+  `;
+  renderRegionSelect();
+  renderEquipSelect("equipSelect", "All");
+  renderStatusSelect("statusSelect", "All");
+  renderStats();
+  renderTable();
+}
+
+function renderRegionSelect(){
+  const regions = getRegions();
+  document.getElementById("regionSelect").innerHTML =
+    `<option value="All">All Regions (${regions.length})</option>` +
+    regions.map(r=>`<option value="${esc(r)}" ${ui.regionFilter===r?"selected":""}>${esc(r)}</option>`).join("");
+}
+
+function renderEquipSelect(id, selected){
+  document.getElementById(id).innerHTML =
+    `<option value="All" ${selected==="All"?"selected":""}>All Equipment</option>` +
+    `<optgroup label="Normal">${NORMAL_TYPES.map(t=>`<option value="${t.value}" ${selected===t.value?"selected":""}>${t.label}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Hot/Cold">${HOTCOLD_TYPES.map(t=>`<option value="${t.value}" ${selected===t.value?"selected":""}>${t.label}</option>`).join("")}</optgroup>`;
+}
+
+function renderStatusSelect(id, selected){
+  document.getElementById(id).innerHTML =
+    `<option value="All" ${selected==="All"?"selected":""}>All Status</option>` +
+    STATUS_OPTIONS.map(s=>`<option value="${s}" ${selected===s?"selected":""}>${s}</option>`).join("");
+}
+
+function onSearchInput(v){ ui.search=v; renderTable(); }
+function onFilterChange(){
+  ui.regionFilter = document.getElementById("regionSelect").value;
+  ui.equipFilter = document.getElementById("equipSelect").value;
+  ui.statusFilter = document.getElementById("statusSelect").value;
+  renderTable();
+}
+function resetFilters(){
+  ui.search=""; ui.regionFilter="All"; ui.equipFilter="All"; ui.statusFilter="All";
+  document.getElementById("searchInput").value="";
+  renderRegionSelect(); renderEquipSelect("equipSelect","All"); renderStatusSelect("statusSelect","All");
+  renderTable();
+}
+
+// ---------- Render: stats ----------
+function renderStats(){
+  const s = getStats();
+  const cards = [
+    {label:"TOTAL RECORDS", value:s.totalRecords, ic:"calendar", sub:"Verified log", subColor:"#4ade80", bg:"#1f2a44"},
+    {label:"TOTAL BOTTLES", value:s.totalBottles, ic:"download", sub:"Active inventory", subColor:"#8b93a7", bg:"#1f3a5f"},
+    {label:"HOT/COLD FILTERS", value:s.hotUnits, ic:"download", sub:"Thermal units", subColor:"#f59e0b", bg:"#3a2c14"},
+    {label:"REGIONS & HUBS", value:s.regionsCount, ic:"calendar", sub:"Delivery zones", subColor:"#a78bfa", bg:"#2e1f47"},
+    {label:"TOTAL REVENUE", value:fmtMoney(s.revenue), ic:"download", sub:"Billed to date", subColor:"#4ade80", bg:"#14301f", small:true},
+    {label:"ACTIVE ROUTES", value:s.routes, ic:"calendar", sub:"Delivery routes", subColor:"#38bdf8", bg:"#0f2a3a"},
+  ];
+  document.getElementById("statsGrid").innerHTML = cards.map(c=>`
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">${c.label}</span>
+        <div class="stat-icon" style="background:${c.bg}">${icon(c.ic,"#e5e9f2",16)}</div>
+      </div>
+      <div class="stat-value" style="font-size:${c.small?"18px":"22px"}">${c.value}</div>
+      <div class="stat-sub" style="color:${c.subColor}">${c.sub}</div>
+    </div>
+  `).join("");
+  document.getElementById("saveErrorBox").innerHTML = ui.saveError ? `<div class="save-error">${esc(ui.saveError)}</div>` : "";
+}
+
+// ---------- Render: table ----------
+function renderTable(){
+  const filtered = getFiltered();
+  const wrap = document.getElementById("tableWrap");
+  if(entries.length===0){
+    wrap.innerHTML = `<div class="empty-state">No entries yet. Tap + to add your first ledger entry.</div>`;
+    return;
+  }
+  if(filtered.length===0){
+    wrap.innerHTML = `<div class="empty-state">No entries match your search or filters.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>#</th><th>Primary Area</th><th>Landmark</th><th>Customer</th><th>Equipment</th>
+        <th>Qty</th><th>Price/Unit</th><th>Total</th><th>Route</th><th>Entry Date</th>
+        <th>Next Delivery</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        ${filtered.map((e,i)=>{
+          const kind = equipKind(e.equipmentType);
+          const sc = STATUS_COLORS[e.status]||STATUS_COLORS.Active;
+          const total = Number(e.bottleQty||0)*Number(e.pricePerBottle||0);
+          return `<tr>
+            <td>${i+1}</td>
+            <td style="font-weight:600">${esc(e.primaryArea)}</td>
+            <td>${esc(e.landmark)}</td>
+            <td>${esc(e.customerName)||"—"}</td>
+            <td><span class="badge" style="background:${kind==="hotcold"?"rgba(245,158,11,.15)":"rgba(20,184,166,.15)"};color:${kind==="hotcold"?"#f59e0b":"#2dd4bf"}">${equipLabel(e.equipmentType)}</span></td>
+            <td>${e.bottleQty}</td>
+            <td>${fmtMoney(e.pricePerBottle)}</td>
+            <td style="font-weight:600">${fmtMoney(total)}</td>
+            <td>${esc(e.deliveryRoute)||"—"}${e.deliveryDay?` · ${e.deliveryDay.slice(0,3)}`:""}</td>
+            <td>${fmtDate(e.entryDate)}</td>
+            <td>${fmtDate(e.nextDeliveryDate)}</td>
+            <td><span class="badge badge-round" style="background:${sc.bg};color:${sc.fg}">${e.status}</span></td>
+            <td>
+              <div style="display:flex;gap:10px;">
+                <span style="cursor:pointer" onclick="openEdit('${e.id}')">${icon("pencil","#8b93a7",14)}</span>
+                <span style="cursor:pointer" onclick="askDelete('${e.id}')">${icon("trash","#f87171",14)}</span>
+              </div>
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+// ---------- Add/Edit modal ----------
+let formState = emptyForm();
+
+function openAdd(){ formState = emptyForm(); renderModal(); }
+function openEdit(id){ const e = entries.find(x=>x.id===id); if(!e) return; formState = {...e}; renderModal(); }
+function closeModal(){ document.getElementById("modalRoot").innerHTML=""; }
+
+function renderModal(){
+  const f = formState;
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-header-left">${icon(f.id?"pencil":"plus","#3b82f6",16)} ${f.id?"Edit Ledger Entry":"Add New Ledger Entry"}</div>
+          <span style="cursor:pointer" onclick="closeModal()">${icon("x","#8b93a7",18)}</span>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label>PRIMARY AREA / ZONE</label>
+            <input id="f_primaryArea" value="${esc(f.primaryArea)}" placeholder="e.g. Ambedkar Nagar, Denkanikottai" />
+          </div>
+          <div class="field">
+            <label>LANDMARK / LANDMARK SPOT</label>
+            <input id="f_landmark" value="${esc(f.landmark)}" placeholder="e.g. Town Hall Main Road, S.S Sweets Shop" />
+          </div>
+          <div class="field">
+            <label>CUSTOMER / CLIENT NAME</label>
+            <input id="f_customerName" value="${esc(f.customerName)}" placeholder="e.g. Sowthriamman Temple Trust" />
+          </div>
+          <div class="row2">
+            <div class="field"><label>EQUIPMENT TYPE</label><select id="f_equipmentType"></select></div>
+            <div class="field" style="max-width:110px"><label>BOTTLE QTY</label><input id="f_bottleQty" type="number" min="0" value="${f.bottleQty}" /></div>
+          </div>
+          <div class="field">
+            <label>PRICE PER BOTTLE (TK)</label>
+            <input id="f_pricePerBottle" type="number" min="0" step="0.01" value="${esc(f.pricePerBottle)}" placeholder="0.00" />
+          </div>
+          <div class="row2">
+            <div class="field"><label>DELIVERY ROUTE</label><input id="f_deliveryRoute" value="${esc(f.deliveryRoute)}" placeholder="e.g. Route A" /></div>
+            <div class="field"><label>DELIVERY DAY</label><select id="f_deliveryDay">${DAYS.map(d=>`<option ${f.deliveryDay===d?"selected":""}>${d}</option>`).join("")}</select></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>ENTRY DATE</label><input id="f_entryDate" type="date" value="${f.entryDate}" /></div>
+            <div class="field"><label>NEXT DELIVERY DATE</label><input id="f_nextDeliveryDate" type="date" value="${f.nextDeliveryDate}" /></div>
+          </div>
+          <div class="field">
+            <label>STATUS</label>
+            <select id="f_status">${STATUS_OPTIONS.map(s=>`<option ${f.status===s?"selected":""}>${s}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveEntry()">Save Entry</button>
+        </div>
+      </div>
+    </div>
+  `;
+  renderEquipSelect("f_equipmentType", f.equipmentType);
+}
+
+function saveEntry(){
+  const primaryArea = document.getElementById("f_primaryArea").value.trim();
+  const landmark = document.getElementById("f_landmark").value.trim();
+  if(!primaryArea || !landmark) return;
+  const data = {
+    primaryArea, landmark,
+    customerName: document.getElementById("f_customerName").value.trim(),
+    equipmentType: document.getElementById("f_equipmentType").value,
+    bottleQty: Number(document.getElementById("f_bottleQty").value||0),
+    pricePerBottle: Number(document.getElementById("f_pricePerBottle").value||0),
+    deliveryRoute: document.getElementById("f_deliveryRoute").value.trim(),
+    deliveryDay: document.getElementById("f_deliveryDay").value,
+    entryDate: document.getElementById("f_entryDate").value || todayISO(),
+    nextDeliveryDate: document.getElementById("f_nextDeliveryDate").value,
+    status: document.getElementById("f_status").value,
+  };
+  if(formState.id){
+    entries = entries.map(e=> e.id===formState.id ? {...data, id:formState.id} : e);
+  } else {
+    entries = [...entries, {...data, id: Date.now().toString()}];
+  }
+  saveEntries();
+  closeModal();
+  renderRegionSelect(); renderStats(); renderTable();
+  if(ui.panelOpen) renderPanel();
+}
+
+// ---------- Delete confirm ----------
+function askDelete(id){
+  ui.deleteId=id;
+  document.getElementById("modalRoot").innerHTML += `
+    <div class="overlay" id="deleteOverlay">
+      <div class="modal" style="max-width:320px">
+        <div style="padding:20px">
+          <div style="font-weight:700;font-size:15px;margin-bottom:8px">Delete this entry?</div>
+          <div style="font-size:13px;color:#8b93a7;margin-bottom:18px">This will permanently remove the ledger record. This can't be undone.</div>
+          <div style="display:flex;justify-content:flex-end;gap:10px">
+            <button class="btn btn-secondary" onclick="cancelDelete()">Cancel</button>
+            <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function cancelDelete(){ ui.deleteId=null; const el=document.getElementById("deleteOverlay"); if(el) el.remove(); }
+function confirmDelete(){
+  entries = entries.filter(e=>e.id!==ui.deleteId);
+  ui.deleteId=null;
+  saveEntries();
+  const el=document.getElementById("deleteOverlay"); if(el) el.remove();
+  renderRegionSelect(); renderStats(); renderTable();
+  if(ui.panelOpen) renderPanel();
+}
+
+// ---------- CSV export ----------
+function exportCSV(){
+  const headers = ["Primary Area","Landmark","Customer","Equipment","Bottle Qty","Price/Bottle","Total","Route","Delivery Day","Entry Date","Next Delivery","Status"];
+  const filtered = getFiltered();
+  const rows = filtered.map(e=>{
+    const total = (Number(e.bottleQty||0)*Number(e.pricePerBottle||0)).toFixed(2);
+    return [e.primaryArea,e.landmark,e.customerName,equipLabel(e.equipmentType),e.bottleQty,e.pricePerBottle,total,e.deliveryRoute,e.deliveryDay,e.entryDate,e.nextDeliveryDate,e.status]
+      .map(v=>`"${(v??"").toString().replace(/"/g,'""')}"`).join(",");
+  });
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download="nano-ledger-export.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---------- Calendar + Monthly panel ----------
+function openPanel(){ ui.panelOpen=true; renderPanel(); }
+function closePanel(){ ui.panelOpen=false; document.getElementById("panelRoot").innerHTML=""; }
+function changeCalMonth(delta){
+  const [y,m] = ui.calendarMonth.split("-").map(Number);
+  const d = new Date(y, m-1+delta, 1);
+  ui.calendarMonth = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  renderPanel();
+}
+function selectCalDay(dateStr){ ui.selectedDate = dateStr; renderPanel(); }
+
+function renderPanel(){
+  if(!ui.panelOpen) return;
+  const [y,m] = ui.calendarMonth.split("-").map(Number);
+  const firstDow = new Date(y, m-1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const monthLabel = new Date(y, m-1, 1).toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  const monthEntries = entries.filter(e=>(e.entryDate||"").slice(0,7)===ui.calendarMonth);
+
+  const byDay = {};
+  monthEntries.forEach(e=>{ (byDay[e.entryDate] = byDay[e.entryDate]||[]).push(e); });
+
+  const dowLabels = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+  let cells = "";
+  for(let i=0;i<firstDow;i++) cells += `<div class="cal-day empty"></div>`;
+  for(let d=1; d<=daysInMonth; d++){
+    const dateStr = `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const has = byDay[dateStr] && byDay[dateStr].length>0;
+    const isToday = dateStr===todayISO();
+    const isSel = dateStr===ui.selectedDate;
+    cells += `<div class="cal-day ${isToday?"today":""} ${isSel?"selected":""}" onclick="selectCalDay('${dateStr}')">
+      <span>${d}</span>${has?`<span class="cal-dot"></span>`:""}
+    </div>`;
+  }
+
+  const dayEntries = entries.filter(e=>e.entryDate===ui.selectedDate);
+  const dayBottles = dayEntries.reduce((s,e)=>s+Number(e.bottleQty||0),0);
+  const dayRevenue = dayEntries.reduce((s,e)=>s+Number(e.bottleQty||0)*Number(e.pricePerBottle||0),0);
+
+  const normalEntries = monthEntries.filter(e=>equipKind(e.equipmentType)==="normal");
+  const hotEntries = monthEntries.filter(e=>equipKind(e.equipmentType)==="hotcold");
+  const sumB = list=>list.reduce((s,e)=>s+Number(e.bottleQty||0),0);
+  const sumR = list=>list.reduce((s,e)=>s+Number(e.bottleQty||0)*Number(e.pricePerBottle||0),0);
+  const monthBottles = sumB(monthEntries);
+  const monthRevenue = sumR(monthEntries);
+  const avgPerEntry = monthEntries.length ? monthRevenue/monthEntries.length : 0;
+
+  const byRegion = {};
+  monthEntries.forEach(e=>{ byRegion[e.primaryArea]=(byRegion[e.primaryArea]||0)+Number(e.bottleQty||0); });
+  const topRegions = Object.entries(byRegion).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  document.getElementById("panelRoot").innerHTML = `
+    <div class="overlay right" onclick="closePanel()">
+      <div class="panel" onclick="event.stopPropagation()">
+        <div class="panel-header">
+          <div class="panel-header-left">${icon("calendar","#a78bfa",16)} Calendar &amp; Monthly Report</div>
+          <span style="cursor:pointer" onclick="closePanel()">${icon("x","#8b93a7",18)}</span>
+        </div>
+        <div class="panel-body">
+          <div>
+            <div class="cal-nav">
+              <button onclick="changeCalMonth(-1)">${icon("chevronLeft","#e5e9f2",16)}</button>
+              <span style="font-weight:700;font-size:14px">${monthLabel}</span>
+              <button onclick="changeCalMonth(1)">${icon("chevronRight","#e5e9f2",16)}</button>
+            </div>
+            <div class="cal-grid">
+              ${dowLabels.map(d=>`<div class="cal-dow">${d}</div>`).join("")}
+              ${cells}
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">ENTRIES ON ${fmtDate(ui.selectedDate).toUpperCase()}</div>
+            ${dayEntries.length===0 ? `<div style="font-size:12px;color:#8b93a7">No entries on this date.</div>` :
+              dayEntries.map(e=>`
+                <div class="day-entry">
+                  <div class="day-entry-top">
+                    <span>${esc(e.primaryArea)} — ${esc(e.landmark)}</span>
+                    <span>${fmtMoney(e.bottleQty*e.pricePerBottle)}</span>
+                  </div>
+                  <div class="day-entry-sub">${equipLabel(e.equipmentType)} · Qty ${e.bottleQty} · ${esc(e.customerName)||"No customer"} · ${e.status}</div>
+                </div>
+              `).join("")
+            }
+            ${dayEntries.length>0 ? `<div style="font-size:11px;color:#8b93a7;margin-top:4px">Day total: ${dayBottles} bottles · ${fmtMoney(dayRevenue)}</div>` : ""}
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini-stat"><div class="mini-label">RECORDS THIS MONTH</div><div class="mini-value">${monthEntries.length}</div></div>
+            <div class="mini-stat"><div class="mini-label">TOTAL BOTTLES</div><div class="mini-value">${monthBottles}</div></div>
+          </div>
+
+          <div class="mini-stat">
+            <div class="mini-label">TOTAL REVENUE THIS MONTH</div>
+            <div class="mini-value" style="font-size:24px;color:#4ade80">${fmtMoney(monthRevenue)}</div>
+            <div style="font-size:11px;color:#8b93a7;margin-top:2px">Avg ${fmtMoney(avgPerEntry)} / entry</div>
+          </div>
+
+          <div>
+            <div class="section-label">BY EQUIPMENT TYPE</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="breakdown-row">
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:4px;background:#2dd4bf"></span><span style="font-size:12px">Normal</span></div>
+                <div style="text-align:right"><div style="font-size:12px;font-family:ui-monospace,monospace">${sumB(normalEntries)} btl</div><div style="font-size:11px;color:#8b93a7">${fmtMoney(sumR(normalEntries))}</div></div>
+              </div>
+              <div class="breakdown-row">
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:4px;background:#f59e0b"></span><span style="font-size:12px">Hot/Cold</span></div>
+                <div style="text-align:right"><div style="font-size:12px;font-family:ui-monospace,monospace">${sumB(hotEntries)} btl</div><div style="font-size:11px;color:#8b93a7">${fmtMoney(sumR(hotEntries))}</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">TOP REGIONS THIS MONTH</div>
+            ${topRegions.length===0 ? `<div style="font-size:12px;color:#8b93a7">No entries for this month.</div>` :
+              topRegions.map(([r,q])=>`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:#cbd3e1">${esc(r)}</span><span style="font-family:ui-monospace,monospace">${q} btl</span></div>`).join("")
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+renderShell();
+</script>
+</body>
+</html>
